@@ -10,6 +10,11 @@
                             string="Ejecutar conciliación"
                             class="btn-primary"
                             context="{'default_id': active_id}" />
+                    <button name="action_debug_reconciled_lines"
+                            type="object"
+                            string="🔍 DEBUG: Ver Conciliaciones"
+                            class="btn-secondary"
+                            help="Consulta todas las líneas conciliadas en el rango de fechas y muestra información detallada" />
                 </header>
                 <sheet>
                     <group>
@@ -29,25 +34,72 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Parámetros Avanzados">
+                        <page string="Cuentas Contables">
                             <group name="account_configuration">
-                                <label string="Configuración de Cuentas" for="account_credit_id" help="Configuracion  de cuentas"/>
-                                <group>
-                                    <field name="account_credit_id"/>
-                                    <field name="account_debit_id"/>
+                                <group string="Configuración de Cuentas">
+                                    <field name="suspense_account_id" help="ID de la cuenta transitoria que será reemplazada (ej: 725)"/>
+                                    <field name="account_credit_id" help="ID de la cuenta CT destino (ej: 745 para CT - Banco Credicoop)"/>
+                                    <field name="account_debit_id" help="ID de la cuenta bancaria (ej: 286 para Banco Credicoop Cta. Cte.)"/>
                                 </group>
                             </group>
+                            <div class="alert alert-info" role="alert">
+                                <strong>ℹ️ Flujo de cuentas:</strong>
+                                <p>Cuando se procesa un extracto bancario:</p>
+                                <ol>
+                                    <li>El sistema detecta líneas en la <strong>Cuenta transitoria</strong> (ej: 725)</li>
+                                    <li>Las cambia a la <strong>Cuenta de haber (CT)</strong> (ej: 745 - CT Banco Credicoop)</li>
+                                    <li>Luego concilia con el movimiento correspondiente</li>
+                                </ol>
+                            </div>
                         </page>
-                        <page string="Configuración Extra">
-                            <h3>Destilde los campos por los cuales elija NO matchear</h3>
+                        <page string="Configuración de Matching">
+                            <h3>Configure qué criterios usar para el matching</h3>
                             <group>
                                 <group>
                                     <field name="payment_ref"/>
                                     <field name="date"/>
+                                </group>
+                                <group>
                                     <field name="amount"/>
                                     <field name="account"/>
                                 </group>
                             </group>
+                            <div class="alert alert-warning" role="alert">
+                                <strong>⚠️ Importante:</strong>
+                                <ul>
+                                    <li><strong>Referencia:</strong> Destildarlo solo si las referencias de pago no son confiables. Aumenta riesgo de matches incorrectos.</li>
+                                    <li><strong>Fecha:</strong> Destildarlo permite buscar en cualquier fecha (puede ser muy amplio).</li>
+                                    <li><strong>Monto:</strong> Destildarlo ignora la tolerancia y busca cualquier monto.</li>
+                                    <li><strong>Cuenta:</strong> Destildarlo busca en cualquier cuenta contable (no recomendado).</li>
+                                </ul>
+                            </div>
+                        </page>
+                        <page string="Configuración Avanzada">
+                            <group>
+                                <group string="Rendimiento">
+                                    <field name="batch_size"/>
+                                    <field name="api_timeout"/>
+                                </group>
+                                <group string="Reintentos">
+                                    <field name="max_retries"/>
+                                    <field name="base_backoff"/>
+                                </group>
+                            </group>
+                            <group>
+                                <group string="Sistema de Colas">
+                                    <field name="use_queue_system"/>
+                                </group>
+                            </group>
+                            <div class="alert alert-info" role="alert" attrs="{'invisible': [('use_queue_system', '=', False)]}">
+                                <strong>ℹ️ Sistema de Colas Activado:</strong>
+                                <p>El procesamiento será asíncrono. Podrás ver el progreso en tiempo real en el Dashboard de Conciliación.</p>
+                                <ul>
+                                    <li>✅ No bloquea la interfaz</li>
+                                    <li>✅ Reintentos automáticos con backoff exponencial</li>
+                                    <li>✅ Recuperación ante fallos</li>
+                                    <li>✅ Dashboard con progreso en tiempo real</li>
+                                </ul>
+                            </div>
                         </page>
                     </notebook>
 

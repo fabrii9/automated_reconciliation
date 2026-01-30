@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Cron Job para procesar la cola de conciliación automática -->
+    <record id="cron_process_reconciliation_queue" model="ir.cron">
+        <field name="name">Procesar Cola de Conciliación</field>
+        <field name="model_id" ref="model_automated_reconciliation_queue_processor"/>
+        <field name="state">code</field>
+        <field name="code">model.cron_process_queue()</field>
+        <field name="interval_number">2</field>
+        <field name="interval_type">minutes</field>
+        <field name="numbercall">-1</field>
+        <field name="doall">False</field>
+        <field name="active">True</field>
+        <field name="priority">5</field>
+    </record>
+</odoo>

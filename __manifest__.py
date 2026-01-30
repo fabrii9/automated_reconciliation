@@ -8,19 +8,16 @@
     'description': """
         Conciliacion automatica de cuentas bancarias
     """,
-    'maintainer': 'Enzogonzalezdev',
+    'maintainer': 'fabrii9',
     'author': "Fabrii9",
-    'website': "https://www.printemps.com.ar",
+    'website': "https://aftermoves.com",
     'category': 'Uncategorized',
-    'version': '16.0.3.0.0',
-    'depends': ['base'],
+    'version': '16.0.6.0.0',
+    'depends': ['base', 'account'],
     'data': [
         'security/ir.model.access.csv',
         'views/reconciliation_config_views.xml',
-        'views/automated_reconciliation_log_view.xml',
-    ],
-    # only loaded in demonstration mode
-    'demo': [
-        'demo/demo.xml',
+        'views/queue_views.xml',
+        'data/cron.xml',
     ],
 }

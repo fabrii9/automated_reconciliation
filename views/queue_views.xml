@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ========== CHECKPOINT (Dashboard de Progreso) ========== -->
+    
+    <record id="view_automated_reconciliation_checkpoint_form" model="ir.ui.view">
+        <field name="name">automated.reconciliation.checkpoint.form</field>
+        <field name="model">automated.reconciliation.checkpoint</field>
+        <field name="arch" type="xml">
+            <form string="Progreso de Conciliación" create="false" edit="false" delete="false">
+                <header>
+                    <button name="action_pause" string="Pausar" type="object" 
+                            class="btn-warning" 
+                            attrs="{'invisible': [('state', '!=', 'running')]}"/>
+                    <button name="action_resume" string="Reanudar" type="object" 
+                            class="btn-primary" 
+                            attrs="{'invisible': [('state', '!=', 'paused')]}"/>
+                    <button name="action_cancel" string="Cancelar" type="object" 
+                            class="btn-danger" 
+                            attrs="{'invisible': [('state', 'in', ['completed', 'failed'])]}"/>
+                    <button name="action_retry_failed" string="Reintentar Fallidos" type="object" 
+                            class="oe_highlight" 
+                            attrs="{'invisible': [('failed_count', '=', 0)]}"/>
+                    <button name="action_view_queue_lines" string="Ver Cola Completa" type="object" 
+                            class="btn-secondary"/>
+                    <field name="state" widget="statusbar" statusbar_visible="running,paused,completed,failed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="batch_id" readonly="1"/>
+                        </h1>
+                        <h3>
+                            <field name="config_id" readonly="1"/>
+                        </h3>
+                    </div>
+                    
+                    <group>
+                        <group string="Progreso General">
+                            <field name="total_lines"/>
+                            <field name="processed_lines"/>
+                            <field name="pending_count"/>
+                            <field name="progress_percentage" widget="progressbar"/>
+                        </group>
+                        <group string="Tiempos">
+                            <field name="started_at"/>
+                            <field name="last_checkpoint_at"/>
+                            <field name="completed_at"/>
+                            <field name="duration_seconds" widget="float_time"/>
+                        </group>
+                    </group>
+                    
+                    <group string="Resultados">
+                        <group>
+                            <field name="success_count" string="✅ Exitosos"/>
+                            <field name="skipped_count" string="⏭️ Omitidos"/>
+                        </group>
+                        <group>
+                            <field name="failed_count" string="❌ Fallidos"/>
+                        </group>
+                    </group>
+                    
+                    <group string="Estado" attrs="{'invisible': [('error_message', '=', False)]}">
+                        <field name="error_message" nolabel="1"/>
+                    </group>
+                    
+                    <notebook>
+                        <page string="Líneas Pendientes">
+                            <field name="queue_line_ids" readonly="1" 
+                                   domain="[('state', '=', 'pending')]">
+                                <tree decoration-warning="True" create="false" edit="false" delete="false">
+                                    <field name="remote_statement_line_id"/>
+                                    <field name="payment_ref"/>
+                                    <field name="date"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="attempts"/>
+                                    <field name="scheduled_date"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Líneas Fallidas" attrs="{'invisible': [('failed_count', '=', 0)]}">
+                            <field name="queue_line_ids" readonly="1" 
+                                   domain="[('state', '=', 'failed')]">
+                                <tree decoration-danger="True" create="false" edit="false" delete="false">
+                                    <field name="remote_statement_line_id"/>
+                                    <field name="payment_ref"/>
+                                    <field name="date"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="attempts"/>
+                                    <field name="error_message"/>
+                                    <button name="action_retry" string="Reintentar" type="object" icon="fa-refresh"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Líneas Exitosas" attrs="{'invisible': [('success_count', '=', 0)]}">
+                            <field name="queue_line_ids" readonly="1" 
+                                   domain="[('state', '=', 'done')]">
+                                <tree decoration-success="True" create="false" edit="false" delete="false">
+                                    <field name="remote_statement_line_id"/>
+                                    <field name="payment_ref"/>
+                                    <field name="date"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="partner_id"/>
+                                    <field name="processing_time" widget="float_time"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_automated_reconciliation_checkpoint_tree" model="ir.ui.view">
+        <field name="name">automated.reconciliation.checkpoint.tree</field>
+        <field name="model">automated.reconciliation.checkpoint</field>
+        <field name="arch" type="xml">
+            <tree string="Checkpoints de Conciliación" create="false" delete="false" 
+                  decoration-success="state=='completed'" decoration-danger="state=='failed'" 
+                  decoration-warning="state=='paused'" decoration-info="state=='running'">
+                <field name="batch_id"/>
+                <field name="config_id"/>
+                <field name="total_lines"/>
+                <field name="processed_lines"/>
+                <field name="progress_percentage" widget="progressbar"/>
+                <field name="success_count"/>
+                <field name="failed_count"/>
+                <field name="skipped_count"/>
+                <field name="state"/>
+                <field name="started_at"/>
+                <field name="duration_seconds" widget="float_time"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_automated_reconciliation_checkpoint_search" model="ir.ui.view">
+        <field name="name">automated.reconciliation.checkpoint.search</field>
+        <field name="model">automated.reconciliation.checkpoint</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="batch_id"/>
+                <field name="config_id"/>
+                <filter name="running" string="Ejecutando" domain="[('state', '=', 'running')]"/>
+                <filter name="paused" string="Pausado" domain="[('state', '=', 'paused')]"/>
+                <filter name="completed" string="Completado" domain="[('state', '=', 'completed')]"/>
+                <filter name="failed" string="Fallido" domain="[('state', '=', 'failed')]"/>
+                <filter name="with_failures" string="Con Fallidos" domain="[('failed_count', '>', 0)]"/>
+                <group expand="0" string="Agrupar por">
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                    <filter name="group_config" string="Configuración" context="{'group_by': 'config_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ========== QUEUE LINE (Cola de Procesamiento) ========== -->
+    
+    <record id="view_automated_reconciliation_queue_line_tree" model="ir.ui.view">
+        <field name="name">automated.reconciliation.queue.line.tree</field>
+        <field name="model">automated.reconciliation.queue.line</field>
+        <field name="arch" type="xml">
+            <tree string="Cola de Conciliación" create="false" delete="false" 
+                  decoration-success="state=='done'" decoration-danger="state=='failed'" 
+                  decoration-warning="state=='pending'" decoration-muted="state=='skipped'" 
+                  decoration-info="state=='processing'">
+                <field name="batch_id"/>
+                <field name="state"/>
+                <field name="remote_statement_line_id"/>
+                <field name="payment_ref"/>
+                <field name="date"/>
+                <field name="amount" sum="Total"/>
+                <field name="partner_id"/>
+                <field name="attempts"/>
+                <field name="scheduled_date"/>
+                <field name="error_message" optional="show"/>
+                <field name="processing_time" optional="hide" widget="float_time"/>
+                <button name="action_retry" string="Reintentar" type="object" 
+                        icon="fa-refresh" 
+                        attrs="{'invisible': [('state', '!=', 'failed')]}"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_automated_reconciliation_queue_line_form" model="ir.ui.view">
+        <field name="name">automated.reconciliation.queue.line.form</field>
+        <field name="model">automated.reconciliation.queue.line</field>
+        <field name="arch" type="xml">
+            <form string="Línea de Cola" create="false" delete="false">
+                <header>
+                    <button name="action_retry" string="Reintentar" type="object" 
+                            class="oe_highlight" 
+                            attrs="{'invisible': [('state', '!=', 'failed')]}"/>
+                    <button name="action_skip" string="Omitir" type="object" 
+                            class="btn-warning" 
+                            attrs="{'invisible': [('state', 'not in', ['pending', 'failed'])]}"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Información del Extracto Remoto">
+                            <field name="remote_statement_line_id" readonly="1"/>
+                            <field name="payment_ref"/>
+                            <field name="date"/>
+                            <field name="amount"/>
+                            <field name="currency_id"/>
+                        </group>
+                        <group string="Estado de Procesamiento">
+                            <field name="checkpoint_id"/>
+                            <field name="batch_id"/>
+                            <field name="state"/>
+                            <field name="attempts"/>
+                            <field name="max_attempts"/>
+                            <field name="scheduled_date"/>
+                            <field name="priority"/>
+                        </group>
+                    </group>
+                    <group string="Resultado" attrs="{'invisible': [('state', 'in', ['pending', 'processing'])]}">
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="remote_move_line_id"/>
+                            <field name="processing_time" widget="float_time"/>
+                        </group>
+                        <group>
+                            <field name="processed_at"/>
+                        </group>
+                    </group>
+                    <group string="Error" attrs="{'invisible': [('error_message', '=', False)]}">
+                        <field name="error_message" nolabel="1"/>
+                    </group>
+                    <group string="Timestamps">
+                        <group>
+                            <field name="created_at"/>
+                        </group>
+                        <group>
+                            <field name="updated_at"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_automated_reconciliation_queue_line_search" model="ir.ui.view">
+        <field name="name">automated.reconciliation.queue.line.search</field>
+        <field name="model">automated.reconciliation.queue.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="batch_id"/>
+                <field name="config_id"/>
+                <field name="payment_ref"/>
+                <field name="partner_id"/>
+                <field name="error_message"/>
+                <filter name="pending" string="Pendientes" domain="[('state', '=', 'pending')]"/>
+                <filter name="processing" string="Procesando" domain="[('state', '=', 'processing')]"/>
+                <filter name="done" string="Completados" domain="[('state', '=', 'done')]"/>
+                <filter name="skipped" string="Omitidos" domain="[('state', '=', 'skipped')]"/>
+                <filter name="failed" string="Fallidos" domain="[('state', '=', 'failed')]"/>
+                <filter name="with_errors" string="Con Errores" domain="[('error_message', '!=', False)]"/>
+                <filter name="ready_to_process" string="Listos para Procesar" 
+                        domain="[('state', '=', 'pending'), ('scheduled_date', '&lt;=', datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'))]"/>
+                <group expand="0" string="Agrupar por">
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                    <filter name="group_batch" string="Batch" context="{'group_by': 'batch_id'}"/>
+                    <filter name="group_config" string="Configuración" context="{'group_by': 'config_id'}"/>
+                    <filter name="group_priority" string="Prioridad" context="{'group_by': 'priority'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ========== ACCIONES ========== -->
+    
+    <record id="action_automated_reconciliation_checkpoint" model="ir.actions.act_window">
+        <field name="name">Dashboard de Conciliación</field>
+        <field name="res_model">automated.reconciliation.checkpoint</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_running': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No hay conciliaciones en progreso
+            </p>
+            <p>
+                Los checkpoints se crean automáticamente cuando ejecutas una conciliación con el sistema de colas activado.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_automated_reconciliation_queue_line" model="ir.actions.act_window">
+        <field name="name">Cola de Procesamiento</field>
+        <field name="res_model">automated.reconciliation.queue.line</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No hay líneas en la cola
+            </p>
+            <p>
+                Las líneas se agregan automáticamente cuando ejecutas una conciliación con el sistema de colas activado.
+            </p>
+        </field>
+    </record>
+
+    <!-- ========== MENÚS ========== -->
+    
+    <menuitem
+        id="menu_automated_reconciliation_checkpoint"
+        name="Dashboard de Conciliación"
+        parent="menu_automated_reconciliation_root"
+        action="action_automated_reconciliation_checkpoint"
+        sequence="15"/>
+
+    <menuitem
+        id="menu_automated_reconciliation_queue"
+        name="Cola de Procesamiento"
+        parent="menu_automated_reconciliation_root"
+        action="action_automated_reconciliation_queue_line"
+        sequence="16"/>
+
+</odoo>
